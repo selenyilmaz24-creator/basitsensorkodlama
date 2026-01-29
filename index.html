@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basit Sensör Paneli</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 40px;
+            font-size: 2em;
+        }
+
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .sensor-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .sensor-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .sensor-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .sensor-name {
+            font-size: 1.2em;
+            color: #555;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .sensor-value {
+            font-size: 2.5em;
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .sensor-status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .status-normal {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 5px;
+            transition: transform 0.2s ease;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .chart-container {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+
+        .chart-bar {
+            height: 30px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 5px;
+            margin: 10px 0;
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔬 Sensör Kontrol Paneli</h1>
+        
+        <div class="sensor-grid">
+            <div class="sensor-card">
+                <div class="sensor-icon">🌡️</div>
+                <div class="sensor-name">Sıcaklık Sensörü</div>
+                <div class="sensor-value" id="temperature">--°C</div>
+                <span class="sensor-status status-normal" id="temp-status">Normal</span>
+            </div>
+
+            <div class="sensor-card">
+                <div class="sensor-icon">💧</div>
+                <div class="sensor-name">Nem Sensörü</div>
+                <div class="sensor-value" id="humidity">--%</div>
+                <span class="sensor-status status-normal" id="hum-status">Normal</span>
+            </div>
+
+            <div class="sensor-card">
+                <div class="sensor-icon">💡</div>
+                <div class="sensor-name">Işık Sensörü</div>
+                <div class="sensor-value" id="light">-- lux</div>
+                <span class="sensor-status status-normal" id="light-status">Normal</span>
+            </div>
+
+            <div class="sensor-card">
+                <div class="sensor-icon">🎵</div>
+                <div class="sensor-name">Ses Sensörü</div>
+                <div class="sensor-value" id="sound">-- dB</div>
+                <span class="sensor-status status-normal" id="sound-status">Normal</span>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <h3>📊 Sensör Durumu</h3>
+            <div style="margin-top: 20px;">
+                <p>Sıcaklık</p>
+                <div class="chart-bar" id="temp-bar" style="width: 0%"></div>
+                <p>Nem</p>
+                <div class="chart-bar" id="hum-bar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button onclick="startSensors()">▶️ Sensörleri Başlat</button>
+            <button onclick="stopSensors()">⏸️ Durdur</button>
+            <button onclick="resetSensors()">🔄 Sıfırla</button>
+        </div>
+    </div>
+
+    <script>
+        let sensorInterval;
+        let isRunning = false;
+
+        function startSensors() {
+            if (isRunning) return;
+            isRunning = true;
+            
+            sensorInterval = setInterval(() => {
+                updateSensors();
+            }, 2000);
+        }
+
+        function stopSensors() {
+            isRunning = false;
+            clearInterval(sensorInterval);
+        }
+
+        function resetSensors() {
+            stopSensors();
+            document.getElementById('temperature').textContent = '--°C';
+            document.getElementById('humidity').textContent = '--%';
+            document.getElementById('light').textContent = '-- lux';
+            document.getElementById('sound').textContent = '-- dB';
+            document.getElementById('temp-bar').style.width = '0%';
+            document.getElementById('hum-bar').style.width = '0%';
+        }
+
+        function updateSensors() {
+            // Sıcaklık (15-35°C)
+            const temp = (Math.random() * 20 + 15).toFixed(1);
+            document.getElementById('temperature').textContent = temp + '°C';
+            document.getElementById('temp-bar').style.width = ((temp - 15) / 20 * 100) + '%';
+            
+            const tempStatus = document.getElementById('temp-status');
+            if (temp < 18) {
+                tempStatus.textContent = 'Düşük';
+                tempStatus.className = 'sensor-status status-warning';
+            } else if (temp > 30) {
+                tempStatus.textContent = 'Yüksek';
+                tempStatus.className = 'sensor-status status-danger';
+            } else {
+                tempStatus.textContent = 'Normal';
+                tempStatus.className = 'sensor-status status-normal';
+            }
+
+            // Nem (30-80%)
+            const hum = (Math.random() * 50 + 30).toFixed(0);
+            document.getElementById('humidity').textContent = hum + '%';
+            document.getElementById('hum-bar').style.width = ((hum - 30) / 50 * 100) + '%';
+            
+            const humStatus = document.getElementById('hum-status');
+            if (hum < 40) {
+                humStatus.textContent = 'Kuru';
+                humStatus.className = 'sensor-status status-warning';
+            } else if (hum > 70) {
+                humStatus.textContent = 'Nemli';
+                humStatus.className = 'sensor-status status-warning';
+            } else {
+                humStatus.textContent = 'Normal';
+                humStatus.className = 'sensor-status status-normal';
+            }
+
+            // Işık (0-1000 lux)
+            const light = Math.floor(Math.random() * 1000);
+            document.getElementById('light').textContent = light + ' lux';
+            
+            const lightStatus = document.getElementById('light-status');
+            if (light < 200) {
+                lightStatus.textContent = 'Karanlık';
+                lightStatus.className = 'sensor-status status-warning';
+            } else {
+                lightStatus.textContent = 'Aydınlık';
+                lightStatus.className = 'sensor-status status-normal';
+            }
+
+            // Ses (30-90 dB)
+            const sound = Math.floor(Math.random() * 60 + 30);
+            document.getElementById('sound').textContent = sound + ' dB';
+            
+            const soundStatus = document.getElementById('sound-status');
+            if (sound > 75) {
+                soundStatus.textContent = 'Gürültülü';
+                soundStatus.className = 'sensor-status status-danger';
+            } else {
+                soundStatus.textContent = 'Sessiz';
+                soundStatus.className = 'sensor-status status-normal';
+            }
+        }
+    </script>
+</body>
+</html>
